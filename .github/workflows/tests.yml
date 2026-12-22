@@ -1,0 +1,20 @@
+name: tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run tool tests
+        run: |
+          shopt -s nullglob
+          files=(tools/*/*.test.js)
+          if [ ${#files[@]} -eq 0 ]; then echo "No tool tests yet."; else node --test "${files[@]}"; fi
