@@ -15,6 +15,5 @@ jobs:
           node-version: 22
       - name: Run tool tests
         run: |
-          shopt -s nullglob
-          files=(tools/*/*.test.js)
-          if [ ${#files[@]} -eq 0 ]; then echo "No tool tests yet."; else node --test "${files[@]}"; fi
+          mapfile -t files < <(find . -type f \( -name '*.test.js' -o -name '*.test.mjs' -o -name '*.test.cjs' \) -not -path '*/node_modules/*')
+          if [ ${#files[@]} -eq 0 ]; then echo "No tests yet."; else node --test "${files[@]}"; fi
