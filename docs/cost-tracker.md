@@ -47,7 +47,7 @@ A first date on the 29th, 30th or 31st falls on the last day of a shorter month,
 ## Changes
 
 - **A bill that differs from month to month**: enter each bill as a `one-off`.
-- **A new price or seat count**: on the old line, set **Date ended** to the day of the first charge at the new terms. Add a new line with that day as its first date.
+- **A new price or seat count**: on the old line, set **Date ended** to the day of the first charge at the new terms. Add a new line with that day as its first date. If the old line is billed on the 29th, 30th or 31st and that day falls in a shorter month, the new line would keep the shorter day: enter that one charge as a `one-off`, and start the new line on the next charge that falls on the usual day.
 - **Cancelling**: set **Date ended** on the line, on the `Expenses` tab. A charge due on that day or later is not counted. Do not delete the line, or its past payments leave the totals.
 
 ## Past expenses and receipts
@@ -62,7 +62,7 @@ The `Summary` tab shows total spent, the current monthly running cost (monthly l
 
 The script rewrites the tab, so do not type in it. It updates when you edit `Expenses`, add through the form and once a day. After deleting or sorting rows, use **Cost tracker > Refresh summary**.
 
-Once a day, around 8am, each renewal 14 days away or nearer is emailed to everyone the sheet is shared with, once. A one-off is not a renewal. A send that fails is tried again the next day. **Cost tracker > Send due reminders now** does the same on demand.
+Once a day, around 8am, each renewal 14 days away or nearer is emailed to everyone the sheet is shared with, once. A one-off is not a renewal. A send that fails is tried again the next day. Correcting a line's item, project, payer, amount or first date after its reminder went out sends a new one. **Cost tracker > Send due reminders now** does the same on demand.
 
 ## Looking after it
 

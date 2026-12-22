@@ -97,7 +97,7 @@ function cents_(value) {
   var number = value;
   if (typeof value !== 'number') {
     var typed = text_(value);
-    if (!/^\$?\s*(\d{1,3}(,\d{3})+|\d+)(\.\d{1,2})?$/.test(typed)) return null;
+    if (!/^\$?\s*((\d{1,3}(,\d{3})+|\d+)(\.\d{1,2})?|\.\d{1,2})$/.test(typed)) return null;
     number = Number(typed.replace(/[$,\s]/g, ''));
   }
   var cents = Math.round(number * 100);
@@ -285,21 +285,27 @@ function renewals_(lines, today, days) {
 // How long after its date a notice whose send failed is still tried.
 var RETRY_DAYS = 7;
 
-// The renewals to email now. A notice is keyed by its date, item and project,
-// not by its row number, so sorting rows or correcting another field does not
-// send it again. `records` holds the keys already emailed, and 'failed:' keys
-// for sends to try again, even once the renewal date has passed.
+// The renewals to email now. A notice is keyed by what the line says, not by
+// its row number, so sorting or inserting rows neither sends one again nor hides
+// another line's. Two lines that agree on all of it get one notice each.
+// `records` holds the keys already emailed, and 'failed:' keys for sends to try
+// again, even once the renewal date has passed.
 function dueNotices_(lines, today, records) {
   var seen = {};
   var from = addDays_(today, -RETRY_DAYS);
   return renewals_(lines, from, NOTICE_DAYS + RETRY_DAYS).map(function (renewal) {
-    var key = 'notice|' + renewal.date + '|'
-      + JSON.stringify([renewal.item.toLowerCase(), renewal.project]);
+    var key = 'notice|' + renewal.date + '|' + JSON.stringify([
+      renewal.item.toLowerCase(), renewal.project, renewal.paidBy.toLowerCase(),
+      renewal.first, renewal.billed, renewal.cents,
+    ]);
     seen[key] = (seen[key] || 0) + 1;
     return { key: seen[key] > 1 ? key + '|' + seen[key] : key, renewal: renewal };
   }).filter(function (notice) {
+    var renewal = notice.renewal;
     if (records[notice.key]) return false;
-    return notice.renewal.date >= today || Boolean(records['failed:' + notice.key]);
+    if (records['failed:' + notice.key]) return true;
+    // A first payment made today is one just made, not a renewal.
+    return renewal.date > today || (renewal.date === today && renewal.date !== renewal.first);
   });
 }
 

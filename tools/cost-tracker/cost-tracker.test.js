@@ -234,10 +234,31 @@ test('a sent notice stays sent when other lines change or a row is inserted abov
   assert.strictEqual(due('2026-03-02', [row({ date: '2025-12-10', notes: 'edited' })], sent).length, 0);
 });
 
-test('correcting who paid or the capitals of an item does not send it again', () => {
+test('correcting the capitals of an item or payer does not send it again', () => {
   const [notice] = due('2026-03-01', [row({ item: 'Example hosting', date: '2025-12-10' })]);
-  const fixed = [row({ item: 'example Hosting', date: '2025-12-10', paidBy: 'Ada L' })];
+  const fixed = [row({ item: 'example Hosting', date: '2025-12-10', paidBy: 'ADA' })];
   assert.strictEqual(due('2026-03-02', fixed, { [notice.key]: '2026-03-01' }).length, 0);
+});
+
+test('a like line put above a notified one gets the notice, and the old one stays sent', () => {
+  const old = row({ date: '2025-12-10' });
+  const [notice] = due('2026-03-01', [old]);
+  const added = row({ date: '2025-11-10', amount: 30 });
+  const next = due('2026-03-02', [added, old], { [notice.key]: '2026-03-01' });
+  assert.deepStrictEqual(plain(next.map((n) => n.renewal.cents)), [3000]);
+});
+
+test('a first payment made today gets no notice unless its send is being retried', () => {
+  const rows = [row({ date: '2026-03-10' })];
+  assert.strictEqual(due('2026-03-10', rows).length, 0);
+  const [ahead] = due('2026-03-05', rows);
+  assert.strictEqual(due('2026-03-10', rows, { ['failed:' + ahead.key]: '2026-03-09' }).length, 1);
+  assert.strictEqual(due('2026-03-11', rows).length, 0);
+});
+
+test('an amount may start at the decimal point', () => {
+  assert.deepStrictEqual(plain(linesFrom(oneOff({ amount: '.99' }), oneOff({ amount: '$.50' }))
+    .map((line) => line.cents)), [99, 50]);
 });
 
 test('a renewal already past is due only if its send failed, and only for a week', () => {
