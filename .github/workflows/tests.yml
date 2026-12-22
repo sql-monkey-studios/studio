@@ -1,0 +1,19 @@
+name: tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run tool tests
+        run: |
+          mapfile -t files < <(find . -type f \( -name '*.test.js' -o -name '*.test.mjs' -o -name '*.test.cjs' \) -not -path '*/node_modules/*')
+          if [ ${#files[@]} -eq 0 ]; then echo "No tests yet."; else node --test "${files[@]}"; fi
