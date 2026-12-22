@@ -1,3 +1,4 @@
+/** @OnlyCurrentDoc */
 // SQL Monkey Studios cost tracker. Setup and use: docs/cost-tracker.md.
 // Paste this whole file into the sheet's script editor. Run setup() once.
 
@@ -253,12 +254,14 @@ function summarize_(lines, today) {
   };
 }
 
-// Payments due from today to `days` ahead. A first payment dated today is one
-// just made, not a renewal; a first payment still ahead is listed.
+// Payments of subscription and per-seat lines due from today to `days` ahead. A
+// first payment dated today is one just made, not a renewal; a first payment
+// still ahead is listed. A one-off never renews.
 function renewals_(lines, today, days) {
   var found = [];
   var through = addDays_(today, days);
   lines.forEach(function (line) {
+    if (!line.billed) return;
     paymentDates_(line, through).forEach(function (date) {
       if (date < today || (date === today && date === line.date)) return;
       found.push({
@@ -279,18 +282,24 @@ function renewals_(lines, today, days) {
   });
 }
 
-// The renewals to email now. A notice is keyed by what the line says, not by its
-// row number, so sorting or inserting rows does not send it again. `sent` holds
-// the keys already emailed.
-function dueNotices_(lines, today, sent) {
+// How long after its date a notice whose send failed is still tried.
+var RETRY_DAYS = 7;
+
+// The renewals to email now. A notice is keyed by its date, item and project,
+// not by its row number, so sorting rows or correcting another field does not
+// send it again. `records` holds the keys already emailed, and 'failed:' keys
+// for sends to try again, even once the renewal date has passed.
+function dueNotices_(lines, today, records) {
   var seen = {};
-  return renewals_(lines, today, NOTICE_DAYS).map(function (renewal) {
-    var key = 'notice|' + renewal.date + '|' + JSON.stringify(
-      [renewal.item, renewal.project, renewal.paidBy, renewal.first, renewal.billed]);
+  var from = addDays_(today, -RETRY_DAYS);
+  return renewals_(lines, from, NOTICE_DAYS + RETRY_DAYS).map(function (renewal) {
+    var key = 'notice|' + renewal.date + '|'
+      + JSON.stringify([renewal.item.toLowerCase(), renewal.project]);
     seen[key] = (seen[key] || 0) + 1;
     return { key: seen[key] > 1 ? key + '|' + seen[key] : key, renewal: renewal };
   }).filter(function (notice) {
-    return !sent[notice.key];
+    if (records[notice.key]) return false;
+    return notice.renewal.date >= today || Boolean(records['failed:' + notice.key]);
   });
 }
 
@@ -334,7 +343,8 @@ function dollars_(cents) {
 function noticeMail_(renewal) {
   var item = renewal.item.replace(/\s+/g, ' ');
   return {
-    subject: 'Cost tracker: ' + item + ' is due ' + renewal.date,
+    // Mail refuses an over-long subject; the body carries the whole name.
+    subject: 'Cost tracker: ' + item.slice(0, 150) + ' is due ' + renewal.date,
     body: [
       item + ' (' + renewal.project + ') is due on ' + renewal.date + '.',
       'Amount: ' + dollars_(renewal.cents) + (renewal.billed ? ', billed ' + renewal.billed : ''),
@@ -544,8 +554,9 @@ function sendReminders_() {
     var today = day_(new Date(), ss);
     var properties = PropertiesService.getScriptProperties();
     var sent = properties.getProperties();
+    var oldest = addDays_(today, -RETRY_DAYS);
     Object.keys(sent).forEach(function (key) {
-      if (key.indexOf('notice|') === 0 && key.split('|')[1] < today) properties.deleteProperty(key);
+      if (/^(failed:)?notice\|/.test(key) && key.split('|')[1] < oldest) properties.deleteProperty(key);
     });
 
     var count = 0;
@@ -555,10 +566,12 @@ function sendReminders_() {
       try {
         MailApp.sendEmail(recipients.join(','), mail.subject, mail.body);
       } catch (error) {
+        properties.setProperty('failed:' + notice.key, today);
         failures.push(error.message);
         return;
       }
       properties.setProperty(notice.key, today);
+      properties.deleteProperty('failed:' + notice.key);
       count++;
     });
     if (failures.length) {

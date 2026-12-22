@@ -200,9 +200,13 @@ test('renewals cover today through 30 days out', () => {
 
 test('a line dated in the future is listed once it is within 30 days', () => {
   assert.deepStrictEqual(renewals('2026-03-01',
-    oneOff({ item: 'planned', date: '2026-03-20' }),
+    row({ item: 'planned', date: '2026-03-20' }),
     row({ item: 'later', date: '2026-04-15' })),
   [['planned', '2026-03-20', 19]]);
+});
+
+test('a one-off dated in the future is not a renewal', () => {
+  assert.deepStrictEqual(renewals('2026-03-01', oneOff({ date: '2026-03-10' })), []);
 });
 
 test('a first payment made today is not announced as a renewal', () => {
@@ -228,6 +232,22 @@ test('a sent notice stays sent when other lines change or a row is inserted abov
   const sent = { [notice.key]: '2026-03-01' };
   assert.strictEqual(due('2026-03-02', [oneOff({ item: 'new' }), ...rows], sent).length, 0);
   assert.strictEqual(due('2026-03-02', [row({ date: '2025-12-10', notes: 'edited' })], sent).length, 0);
+});
+
+test('correcting who paid or the capitals of an item does not send it again', () => {
+  const [notice] = due('2026-03-01', [row({ item: 'Example hosting', date: '2025-12-10' })]);
+  const fixed = [row({ item: 'example Hosting', date: '2025-12-10', paidBy: 'Ada L' })];
+  assert.strictEqual(due('2026-03-02', fixed, { [notice.key]: '2026-03-01' }).length, 0);
+});
+
+test('a renewal already past is due only if its send failed, and only for a week', () => {
+  const rows = [row({ date: '2025-12-10' })];
+  const [notice] = due('2026-03-10', rows);
+  const failed = { ['failed:' + notice.key]: '2026-03-10' };
+  const dates = (today, records) => plain(due(today, rows, records).map((n) => n.renewal.date));
+  assert.deepStrictEqual(dates('2026-03-11', {}), []);
+  assert.deepStrictEqual(dates('2026-03-11', failed), ['2026-03-10']);
+  assert.deepStrictEqual(dates('2026-03-18', failed), []);
 });
 
 test('the next renewal of the same line gets its own notice', () => {
@@ -596,6 +616,20 @@ test('a failed send is tried again the next day', () => {
   assert.strictEqual(google.mail.length, 1);
 });
 
+test('a send that fails on the renewal day is tried again the day after', () => {
+  const google = ready();
+  google.app.addExpense(dueSoon());
+  google.today = '2026-03-10';
+  google.mailDown = true;
+  assert.throws(() => google.app.dailyRun(), /mail is down/);
+  google.mailDown = false;
+  google.today = '2026-03-11';
+  google.app.dailyRun();
+  google.app.dailyRun();
+  assert.strictEqual(google.mail.length, 1);
+  assert.deepStrictEqual([...google.properties.keys()].filter((k) => k.startsWith('failed:')), []);
+});
+
 test('with nobody to send to, nothing is sent or remembered', () => {
   const google = ready({ owner: null });
   google.app.addExpense(dueSoon());
@@ -609,7 +643,7 @@ test('sending from the menu says how many went, and old records are cleared late
   google.app.addExpense(dueSoon());
   google.app.sendRemindersNow();
   assert.match(google.toasts[0], /^1 reminder/);
-  google.today = '2026-03-11';
+  google.today = '2026-03-18';
   google.app.dailyRun();
   assert.deepStrictEqual([...google.properties.keys()].filter((k) => k.startsWith('notice|')), []);
 });

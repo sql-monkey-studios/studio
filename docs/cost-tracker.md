@@ -8,13 +8,13 @@ This repo is public. Amounts, addresses and receipts go in the sheet only, never
 
 1. Create a new, private Google Sheet. Check its time zone under **File > Settings**.
 2. Open **Extensions > Apps Script**.
-3. Delete what is in the editor and paste in all of `tools/cost-tracker/Code.gs`.
+3. Open [`Code.gs`](../tools/cost-tracker/Code.gs) on GitHub and click the **Copy raw file** button. Back in the editor, delete what is there and paste.
 4. Save.
 5. With `setup` selected in the toolbar, click **Run**.
-6. Approve the permissions. Google warns that the app is not verified because it is your own script: choose **Advanced**, then **Go to (project name)**. It needs to edit this sheet, send email as you, run once a day and see your email address.
+6. Approve the permissions. Google warns that the app is not verified because it is your own script: choose **Advanced**, then **Go to (project name) (unsafe)**. If there are tick boxes, choose **Select all**. It needs to edit this sheet only, send email as you, run once a day and see your email address.
 7. Reload the sheet. It now has `Expenses` and `Summary` tabs and a **Cost tracker** menu.
 8. Share the sheet with the whole team, each person by email address, as **Editor**. Reminders go to the people it is shared with by address, not to anyone who only has the link.
-9. Once the hub has its cost tracker link, set the sheet's address on the hub's Settings page.
+9. Once the hub has its cost tracker link, set the sheet's web link on the hub's Settings page.
 
 The daily reminder is sent from the account of whoever ran `setup`. Running `setup` again is safe: it keeps every line and adds no second daily run.
 
@@ -62,10 +62,13 @@ The `Summary` tab shows total spent, the current monthly running cost (monthly l
 
 The script rewrites the tab, so do not type in it. It updates when you edit `Expenses`, add through the form and once a day. After deleting or sorting rows, use **Cost tracker > Refresh summary**.
 
-Once a day, around 8am, each renewal 14 days away or nearer is emailed to everyone on the sheet, once. A send that fails is tried again the next day. **Cost tracker > Send due reminders now** does the same on demand.
+Once a day, around 8am, each renewal 14 days away or nearer is emailed to everyone the sheet is shared with, once. A one-off is not a renewal. A send that fails is tried again the next day. **Cost tracker > Send due reminders now** does the same on demand.
 
 ## Looking after it
 
 - **A new version of the script**: paste it over the old one, save and run `setup` again.
-- **Moving the daily reminder to someone else**: the old owner deletes the trigger under **Triggers** in the script editor. Delete `dailyTriggerOwner` under **Project Settings > Script properties**. The new person runs `setup`.
+- **Moving the daily reminder to someone else**: the old owner opens **Extensions > Apps Script**, clicks **Triggers** (the clock in the left sidebar) and deletes the trigger from its **⋮** menu. Then, under **Project Settings** (the gear) **> Script properties**, delete `dailyTriggerOwner`. The new person opens **Extensions > Apps Script**, chooses `setup` and clicks **Run**.
+
+## For developers
+
 - **Tests**: `node --test tools/cost-tracker/*.test.js`, from the repo root. Node 22 does not accept the folder on its own (`node --test tools/cost-tracker/`).

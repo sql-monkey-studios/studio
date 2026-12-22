@@ -48,5 +48,5 @@ storage. Exact file or tracker mutations are previewed before publication. Read
 `docs/agents/issue-tracker.md` for the authoritative approval, persistence, and
 ticket status rules, `docs/agents/triage-labels.md` for decomposition,
 and `docs/agents/domain.md` for terminology. This repo has no build or test
-commands, so there is no testing guide.
+command beyond `node --test tools/cost-tracker/*.test.js`, so there is no testing guide.
 <!-- atlas-v3:planning:end -->
