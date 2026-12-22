@@ -1,6 +1,6 @@
 # SQL Monkey Studios (studio repo)
 
-The SQL Monkey Studios company repo. It has no build or test commands. See `README.md`.
+The SQL Monkey Studios company repo. It has no build. Its one test command, for the cost tracker script, is `node --test tools/cost-tracker/*.test.js`. See `README.md`.
 
 This repo is worked by the SQL Monkey Studios hive (Claude Hive); its rules come from the Claude Hive plugin, and its settings live in tkneeland/sqlmonkey-hive.
 
@@ -39,11 +39,12 @@ repository keeps its own base SHA, branch, verification result, and pull request
 ### Structure
 
 - `accounts/` — One conf per hive account, shared by every project
+- `tools/` — Studio scripts (`cost-tracker/`), with their guides in `docs/`
 - `hive/` — Hive settings: project priority stack, who is switched in, account limits, ticket-maker config
 
 ### Repository-specific rules
 
-- No build or test commands: changes are config and docs only
+- No build. Changes under `tools/` run `node --test tools/cost-tracker/*.test.js`; the rest is config and docs
 - Never put SSNs, EINs, bank or card numbers in this repo
 
 ## Atlas repository workflow
